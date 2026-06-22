@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CyberTech — Defensa Activa de Infraestructura Crítica</title>
+<meta name="description" content="CyberTech protege infraestructura crítica con pentesting ofensivo, SOC 24/7 potenciado por IA y respuesta inmediata a incidentes de ransomware.">
+
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          base: '#0A0D12',
+          surface: '#10141C',
+          line: 'rgba(255,255,255,0.08)',
+          neon: {
+            DEFAULT: '#39FF8C',
+            dim: '#1FAE63',
+            glow: '#7CFFB2',
+          },
+        },
+        fontFamily: {
+          display: ['"Space Grotesk"', 'sans-serif'],
+          sans: ['Inter', 'sans-serif'],
+          mono: ['"JetBrains Mono"', 'monospace'],
+        },
+        boxShadow: {
+          'neon-sm': '0 0 16px -2px rgba(57,255,140,0.45)',
+          'neon-md': '0 0 32px -4px rgba(57,255,140,0.35)',
+          'neon-lg': '0 0 64px -8px rgba(57,255,140,0.3)',
+        },
+      },
+    },
+  };
+</script>
+
+<style>
+  :root{
+    --neon: #39FF8C;
+  }
+  html { background:#0A0D12; }
+  body{
+    background-color:#0A0D12;
+    color:#EAF0EC;
+    font-family:'Inter', sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  h1,h2,h3,h4,.font-display{ font-family:'Space Grotesk', sans-serif; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+
+  h1,h2,h3{ text-wrap: balance; }
+  p{ text-wrap: pretty; }
+
+  /* === Background grid + scanline texture === */
+  .bg-grid{
+    background-image:
+      linear-gradient(rgba(57,255,140,0.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(57,255,140,0.05) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 40%, transparent 100%);
+  }
+
+  .noise-veil::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      radial-gradient(circle at 18% 20%, rgba(57,255,140,0.10), transparent 38%),
+      radial-gradient(circle at 82% 4%, rgba(57,255,140,0.07), transparent 42%);
+    pointer-events:none;
+  }
+
+  /* === Glass surfaces (used deliberately, not decoratively) === */
+  .glass{
+    background: rgba(255,255,255,0.035);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.09);
+  }
+  .glass-strong{
+    background: rgba(13,17,23,0.72);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  /* === Reveal-on-scroll: visible by default, JS only enhances === */
+  .reveal{
+    opacity: 1;
+    transform: none;
+    transition: opacity 0.8s cubic-bezier(0.16,1,0.3,1), transform 0.8s cubic-bezier(0.16,1,0.3,1);
+  }
+  .js-armed .reveal{ opacity:0; transform: translateY(22px); }
+  .js-armed .reveal.in-view{ opacity:1; transform: translateY(0); }
+
+  @media (prefers-reduced-motion: reduce){
+    .js-armed .reveal{ opacity:1 !important; transform:none !important; transition:none !important; }
+    *{ animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+  }
+
+  /* === Nav link underline-grow === */
+  .nav-link{ position:relative; }
+  .nav-link::after{
+    content:"";
+    position:absolute; left:0; bottom:-6px;
+    width:0; height:1px;
+    background: var(--neon);
+    transition: width 0.35s cubic-bezier(0.16,1,0.3,1);
+  }
+  .nav-link:hover::after{ width:100%; }
+
+  /* === CTA expansive hover === */
+  .cta-primary{
+    position:relative;
+    overflow:hidden;
+    isolation:isolate;
+  }
+  .cta-primary::before{
+    content:"";
+    position:absolute;
+    inset:0;
+    background: #7CFFB2;
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 0.5s cubic-bezier(0.65,0,0.35,1);
+    z-index:-1;
+  }
+  .cta-primary:hover::before{ transform: scaleX(1); }
+
+  /* === Service card lift + glow === */
+  .svc-card{
+    transition: transform 0.5s cubic-bezier(0.16,1,0.3,1), border-color 0.5s ease, box-shadow 0.5s ease;
+  }
+  .svc-card:hover{
+    transform: translateY(-6px) scale(1.015);
+    border-color: rgba(57,255,140,0.4);
+    box-shadow: 0 24px 60px -16px rgba(57,255,140,0.25), 0 0 0 1px rgba(57,255,140,0.08);
+  }
+
+  /* === Field focus states === */
+  .field{
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.12);
+    transition: border-color 0.3s ease, box-shadow 0.3s ease, background 0.3s ease;
+  }
+  .field:focus{
+    outline:none;
+    border-color: var(--neon);
+    box-shadow: 0 0 0 3px rgba(57,255,140,0.15), 0 0 24px -4px rgba(57,255,140,0.35);
+    background: rgba(57,255,140,0.03);
+  }
+  .field:invalid:not(:placeholder-shown){
+    border-color: rgba(248,113,113,0.6);
+  }
+  .field:valid:not(:placeholder-shown){
+    border-color: rgba(57,255,140,0.35);
+  }
+
+  /* === Pulse for live status dot === */
+  @keyframes pulse-ring{
+    0%{ box-shadow: 0 0 0 0 rgba(57,255,140,0.55); }
+    100%{ box-shadow: 0 0 0 10px rgba(57,255,140,0); }
+  }
+  .pulse-dot{ animation: pulse-ring 2s cubic-bezier(0.4,0,0.6,1) infinite; }
+
+  /* mobile menu */
+  #mobileMenu{
+    max-height:0;
+    overflow:hidden;
+    transition: max-height 0.45s cubic-bezier(0.16,1,0.3,1);
+  }
+  #mobileMenu.open{ max-height: 420px; }
+
+  ::selection{ background: rgba(57,255,140,0.35); color:#06140C; }
+  .scrollbar-thin::-webkit-scrollbar{ height:6px; width:6px; }
+  .scrollbar-thin::-webkit-scrollbar-thumb{ background: rgba(57,255,140,0.4); border-radius:4px; }
+</style>
+</head>
+
+<body class="antialiased">
+
+<!-- ============ HEADER ============ -->
+<header id="siteHeader" class="fixed top-0 inset-x-0 z-50 transition-all duration-500">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 pt-4">
+    <div class="glass-strong rounded-2xl px-5 sm:px-6 py-3.5 flex items-center justify-between shadow-2xl shadow-black/40">
+
+      <a href="#top" class="flex items-center gap-2.5 group">
+        <span class="relative flex h-9 w-9 items-center justify-center rounded-lg bg-neon/10 border border-neon/30">
+          <i class="fa-solid fa-shield-halved text-neon text-base"></i>
+        </span>
+        <span class="font-display font-semibold text-lg sm:text-xl tracking-tight text-white">Cyber<span class="text-neon">Tech</span></span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-9 mono text-[13px] text-white/70 uppercase tracking-wide">
+        <a href="#nosotros" class="nav-link hover:text-white transition-colors">Nosotros</a>
+        <a href="#servicios" class="nav-link hover:text-white transition-colors">Servicios</a>
+        <a href="#testimonios" class="nav-link hover:text-white transition-colors">Clientes</a>
+        <a href="#contacto" class="nav-link hover:text-white transition-colors">Contacto</a>
+      </nav>
+
+      <div class="hidden lg:flex items-center gap-4">
+        <span class="flex items-center gap-2 mono text-xs text-white/50">
+          <span class="relative flex h-2 w-2">
+            <span class="absolute inset-0 rounded-full bg-neon pulse-dot"></span>
+            <span class="relative h-2 w-2 rounded-full bg-neon"></span>
+          </span>
+          SOC ONLINE
+        </span>
+        <a href="#contacto" class="cta-primary inline-flex items-center gap-2 rounded-lg bg-neon px-5 py-2.5 text-sm font-semibold text-[#06140C] hover:text-[#06140C]">
+          <span class="relative z-10">Auditoría gratuita</span>
+        </a>
+      </div>
+
+      <button id="menuBtn" aria-label="Abrir menú" aria-expanded="false" aria-controls="mobileMenu" class="lg:hidden flex items-center justify-center h-10 w-10 rounded-lg border border-white/10 text-white">
+        <i id="menuIcon" class="fa-solid fa-bars text-lg"></i>
+      </button>
+    </div>
+
+    <!-- Mobile menu -->
+    <div id="mobileMenu" class="lg:hidden glass-strong mt-2 rounded-2xl px-6 overflow-hidden">
+      <nav class="flex flex-col mono text-sm uppercase tracking-wide text-white/80 py-2">
+        <a href="#nosotros" class="mobile-link py-3.5 border-b border-white/5">Nosotros</a>
+        <a href="#servicios" class="mobile-link py-3.5 border-b border-white/5">Servicios</a>
+        <a href="#testimonios" class="mobile-link py-3.5 border-b border-white/5">Clientes</a>
+        <a href="#contacto" class="mobile-link py-3.5 border-b border-white/5">Contacto</a>
+        <a href="#contacto" class="mobile-link py-4 text-neon font-semibold">Solicitar auditoría →</a>
+      </nav>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section id="top" class="relative pt-40 sm:pt-48 pb-24 sm:pb-32 overflow-hidden">
+  <div class="absolute inset-0 bg-grid"></div>
+  <div class="absolute inset-0 noise-veil"></div>
+  <div class="absolute -top-32 right-0 w-[560px] h-[560px] rounded-full bg-neon/10 blur-[140px]"></div>
+
+  <div class="relative max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
+    <div class="grid lg:grid-cols-12 gap-12 items-end">
+
+      <div class="lg:col-span-7 reveal">
+        <p class="mono text-neon text-xs sm:text-sm tracking-[0.2em] mb-6">DEFENSA ACTIVA · TIEMPO REAL · SIN PUNTOS CIEGOS</p>
+        <h1 class="font-display font-semibold text-[2.6rem] sm:text-6xl lg:text-[5rem] leading-[1.03] tracking-[-0.03em] text-white">
+          Cada segundo<br>
+          sin defensa es<br>
+          <span class="bg-gradient-to-r from-white via-neon-glow to-neon bg-clip-text text-transparent">terreno cedido.</span>
+        </h1>
+        <p class="mt-8 text-base sm:text-lg text-white/60 max-w-xl leading-relaxed">
+          CyberTech construye resiliencia digital real para infraestructura crítica: anticipamos el ataque antes de que exista, y lo contenemos antes de que duela.
+        </p>
+
+        <div class="mt-10 flex flex-col sm:flex-row gap-4">
+          <a href="#contacto" class="cta-primary group inline-flex items-center justify-center gap-3 rounded-xl bg-neon px-7 py-4 font-semibold text-[#06140C] shadow-neon-md hover:text-[#06140C]">
+            <span class="relative z-10">Solicitar Auditoría de Seguridad</span>
+            <i class="relative z-10 fa-solid fa-arrow-right text-sm transition-transform duration-500 group-hover:translate-x-1"></i>
+          </a>
+          <a href="#servicios" class="inline-flex items-center justify-center gap-2 rounded-xl border border-white/15 px-7 py-4 font-medium text-white/80 hover:text-white hover:border-white/30 transition-colors">
+            Ver servicios
+          </a>
+        </div>
+      </div>
+
+      <div class="lg:col-span-5 reveal">
+        <div class="glass rounded-2xl p-6 sm:p-7 shadow-neon-lg">
+          <div class="flex items-center justify-between mb-5">
+            <span class="mono text-[11px] uppercase tracking-wider text-white/40">Panel de amenazas — live</span>
+            <i class="fa-solid fa-satellite-dish text-neon/70 text-sm"></i>
+          </div>
+          <div class="space-y-3.5">
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-white/60">Intentos de intrusión bloqueados</span>
+              <span class="mono text-white font-medium">12.408</span>
+            </div>
+            <div class="h-px bg-white/8"></div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-white/60">Tiempo medio de contención</span>
+              <span class="mono text-neon font-medium">4m 12s</span>
+            </div>
+            <div class="h-px bg-white/8"></div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-white/60">Cobertura SOC</span>
+              <span class="mono text-white font-medium">24/7 · 365</span>
+            </div>
+            <div class="h-px bg-white/8"></div>
+            <div class="flex items-center justify-between text-sm">
+              <span class="text-white/60">Disponibilidad garantizada</span>
+              <span class="mono text-white font-medium">99.98%</span>
+            </div>
+          </div>
+          <div class="mt-6 rounded-xl bg-black/30 border border-white/5 p-4">
+            <p class="mono text-[11px] text-neon/80 leading-relaxed">
+              &gt; escaneo_perimetral.exe<br>
+              &gt; 0 vulnerabilidades críticas abiertas<br>
+              &gt; <span class="text-white/50">última verificación: hace 6 min</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ SOBRE NOSOTROS ============ -->
+<section id="nosotros" class="relative py-24 sm:py-32 border-t border-white/5">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
+    <div class="grid lg:grid-cols-12 gap-12 lg:gap-8">
+
+      <div class="lg:col-span-5 reveal">
+        <h2 class="font-display font-semibold text-3xl sm:text-4xl lg:text-[2.75rem] leading-[1.1] tracking-tight text-white">
+          No vendemos software. <br class="hidden sm:block">Sostenemos infraestructura que no puede caer.
+        </h2>
+      </div>
+
+      <div class="lg:col-span-7 reveal">
+        <div class="space-y-6 text-white/65 text-base sm:text-lg leading-relaxed max-w-2xl">
+          <p>
+            Trabajamos donde el margen de error es cero: energía, finanzas, salud y gobierno. Cada cliente que protegemos opera sistemas cuya interrupción tiene un costo que va mucho más allá de lo económico.
+          </p>
+          <p>
+            Nuestro enfoque combina <span class="text-white">inteligencia ofensiva</span> —pensar como el atacante antes de que actúe— con <span class="text-white">defensa activa permanente</span>: monitoreo, contención y aprendizaje continuo sobre cada intento detectado.
+          </p>
+        </div>
+
+        <div class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-6 sm:gap-8 max-w-2xl">
+          <div>
+            <p class="font-display text-3xl sm:text-4xl font-semibold text-white">230<span class="text-neon">+</span></p>
+            <p class="mono text-xs text-white/45 mt-1 uppercase tracking-wide">Infraestructuras activas</p>
+          </div>
+          <div>
+            <p class="font-display text-3xl sm:text-4xl font-semibold text-white">11</p>
+            <p class="mono text-xs text-white/45 mt-1 uppercase tracking-wide">Países con cobertura</p>
+          </div>
+          <div>
+            <p class="font-display text-3xl sm:text-4xl font-semibold text-white">9<span class="text-neon">min</span></p>
+            <p class="mono text-xs text-white/45 mt-1 uppercase tracking-wide">Respuesta promedio</p>
+          </div>
+          <div>
+            <p class="font-display text-3xl sm:text-4xl font-semibold text-white">0</p>
+            <p class="mono text-xs text-white/45 mt-1 uppercase tracking-wide">Brechas no contenidas</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ SERVICIOS ============ -->
+<section id="servicios" class="relative py-24 sm:py-32 border-t border-white/5">
+  <div class="absolute inset-0 bg-grid opacity-60"></div>
+  <div class="relative max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
+
+    <div class="max-w-2xl mb-14 sm:mb-16 reveal">
+      <h2 class="font-display font-semibold text-3xl sm:text-4xl lg:text-5xl tracking-tight text-white leading-[1.1]">
+        Tres frentes, una sola línea de defensa.
+      </h2>
+      <p class="mt-4 text-white/55 text-base sm:text-lg leading-relaxed">
+        Cada servicio existe para cerrar una ventana de exposición distinta — antes, durante y después del ataque.
+      </p>
+    </div>
+
+    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+
+      <article class="svc-card reveal glass rounded-2xl p-7 sm:p-8 flex flex-col">
+        <div class="h-12 w-12 rounded-xl bg-neon/10 border border-neon/25 flex items-center justify-center mb-7">
+          <i class="fa-solid fa-user-secret text-neon text-lg"></i>
+        </div>
+        <h3 class="font-display font-semibold text-xl text-white mb-3">Pentesting &amp; Hackeo Ético</h3>
+        <p class="text-white/55 text-sm leading-relaxed flex-1">
+          Atacamos tu propia infraestructura antes de que lo haga alguien real. Simulaciones de intrusión a nivel de red, aplicación y factor humano, con explotación controlada y trazabilidad total.
+        </p>
+        <ul class="mt-6 space-y-2.5 text-sm text-white/65">
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Red teaming dirigido por objetivos</li>
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Explotación de aplicaciones web y APIs</li>
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Informe ejecutivo + técnico priorizado</li>
+        </ul>
+      </article>
+
+      <article class="svc-card reveal glass rounded-2xl p-7 sm:p-8 flex flex-col sm:translate-y-3">
+        <div class="h-12 w-12 rounded-xl bg-neon/10 border border-neon/25 flex items-center justify-center mb-7">
+          <i class="fa-solid fa-radar text-neon text-lg"></i>
+        </div>
+        <h3 class="font-display font-semibold text-xl text-white mb-3">Monitoreo SOC 24/7 con IA</h3>
+        <p class="text-white/55 text-sm leading-relaxed flex-1">
+          Modelos de detección de anomalías cruzan millones de eventos por minuto contra patrones de comportamiento, mientras un equipo humano valida y actúa en tiempo real, sin pausas ni feriados.
+        </p>
+        <ul class="mt-6 space-y-2.5 text-sm text-white/65">
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Detección de anomalías en tiempo real</li>
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Correlación de eventos multi-fuente</li>
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Escalamiento humano garantizado</li>
+        </ul>
+      </article>
+
+      <article class="svc-card reveal glass rounded-2xl p-7 sm:p-8 flex flex-col">
+        <div class="h-12 w-12 rounded-xl bg-neon/10 border border-neon/25 flex items-center justify-center mb-7">
+          <i class="fa-solid fa-biohazard text-neon text-lg"></i>
+        </div>
+        <h3 class="font-display font-semibold text-xl text-white mb-3">Respuesta a Ransomware</h3>
+        <p class="text-white/55 text-sm leading-relaxed flex-1">
+          Cuando el cifrado ya empezó, cada minuto cuenta. Aislamos el vector, contenemos la propagación y restauramos operaciones con un protocolo forense que preserva evidencia legal.
+        </p>
+        <ul class="mt-6 space-y-2.5 text-sm text-white/65">
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Contención y aislamiento inmediato</li>
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Recuperación asistida de sistemas</li>
+          <li class="flex gap-2.5"><i class="fa-solid fa-check text-neon text-xs mt-1"></i>Cadena de custodia forense</li>
+        </ul>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ TESTIMONIOS ============ -->
+<section id="testimonios" class="relative py-24 sm:py-32 border-t border-white/5">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10">
+
+    <h2 class="reveal font-display font-semibold text-3xl sm:text-4xl lg:text-5xl tracking-tight text-white max-w-xl leading-[1.1] mb-14 sm:mb-16">
+      Lo dicen quienes nos llamaron a las 3 a.m.
+    </h2>
+
+    <div class="grid lg:grid-cols-12 gap-6">
+
+      <figure class="reveal lg:col-span-7 glass rounded-2xl p-8 sm:p-10 flex flex-col justify-between">
+        <i class="fa-solid fa-quote-left text-neon/30 text-3xl mb-6"></i>
+        <blockquote class="text-xl sm:text-2xl text-white/90 leading-snug font-display font-medium">
+          Detectaron movimiento lateral en nuestra red 40 minutos después del primer indicio. Lo contuvieron antes de que tocara producción.
+        </blockquote>
+        <div class="flex items-center gap-3 mt-8">
+          <div class="h-11 w-11 rounded-full bg-neon/15 border border-neon/30 flex items-center justify-center font-display text-neon font-semibold">RM</div>
+          <div>
+            <p class="text-white font-medium text-sm">Romina Medina</p>
+            <p class="text-white/45 text-xs mono">CTO — Red Financiera Austral</p>
+          </div>
+        </div>
+      </figure>
+
+      <div class="lg:col-span-5 flex flex-col gap-6">
+        <figure class="reveal glass rounded-2xl p-7 flex-1 flex flex-col justify-between">
+          <blockquote class="text-white/80 text-base leading-relaxed">
+            Pasamos de auditorías anuales a visibilidad permanente. El SOC nos avisó de una exfiltración antes que nuestro propio equipo interno.
+          </blockquote>
+          <div class="flex items-center gap-3 mt-6">
+            <div class="h-9 w-9 rounded-full bg-neon/15 border border-neon/30 flex items-center justify-center font-display text-neon text-sm font-semibold">DL</div>
+            <div>
+              <p class="text-white text-sm font-medium">Diego Larrosa</p>
+              <p class="text-white/40 text-xs mono">CTO — Grupo Hidroeléctrico Andes</p>
+            </div>
+          </div>
+        </figure>
+
+        <figure class="reveal glass rounded-2xl p-7 flex-1 flex flex-col justify-between">
+          <blockquote class="text-white/80 text-base leading-relaxed">
+            El pentest encontró tres vectores que ningún proveedor anterior había tocado. Cerramos todo en una semana.
+          </blockquote>
+          <div class="flex items-center gap-3 mt-6">
+            <div class="h-9 w-9 rounded-full bg-neon/15 border border-neon/30 flex items-center justify-center font-display text-neon text-sm font-semibold">FA</div>
+            <div>
+              <p class="text-white text-sm font-medium">Florencia Aguirre</p>
+              <p class="text-white/40 text-xs mono">CTO — Salud Digital Cono Sur</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ============ CONTACTO ============ -->
+<section id="contacto" class="relative py-24 sm:py-32 border-t border-white/5 overflow-hidden">
+  <div class="absolute top-1/3 left-1/2 -translate-x-1/2 w-[640px] h-[640px] rounded-full bg-neon/8 blur-[160px]"></div>
+
+  <div class="relative max-w-5xl mx-auto px-5 sm:px-8 lg:px-10">
+    <div class="text-center max-w-xl mx-auto mb-12 reveal">
+      <h2 class="font-display font-semibold text-3xl sm:text-4xl lg:text-5xl tracking-tight text-white leading-[1.1]">
+        Hablemos antes de que tengas que llamarnos urgente.
+      </h2>
+      <p class="mt-4 text-white/55 text-base sm:text-lg">
+        Completá el formulario y un especialista te contacta en menos de 24 horas hábiles.
+      </p>
+    </div>
+
+    <form id="contactForm" class="reveal glass rounded-3xl p-7 sm:p-12 shadow-neon-lg grid sm:grid-cols-2 gap-5 sm:gap-6" novalidate>
+
+      <div class="sm:col-span-1">
+        <label for="nombre" class="block mono text-xs uppercase tracking-wide text-white/50 mb-2">Nombre completo</label>
+        <input id="nombre" name="nombre" type="text" required minlength="2" placeholder="Ej: Ana Pérez"
+          class="field w-full rounded-xl px-4 py-3.5 text-white placeholder-white/30 text-sm">
+      </div>
+
+      <div class="sm:col-span-1">
+        <label for="email" class="block mono text-xs uppercase tracking-wide text-white/50 mb-2">Email corporativo</label>
+        <input id="email" name="email" type="email" required placeholder="ana@empresa.com"
+          class="field w-full rounded-xl px-4 py-3.5 text-white placeholder-white/30 text-sm">
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="empresa" class="block mono text-xs uppercase tracking-wide text-white/50 mb-2">Empresa</label>
+        <input id="empresa" name="empresa" type="text" required placeholder="Nombre de tu organización"
+          class="field w-full rounded-xl px-4 py-3.5 text-white placeholder-white/30 text-sm">
+      </div>
+
+      <div class="sm:col-span-2">
+        <label for="mensaje" class="block mono text-xs uppercase tracking-wide text-white/50 mb-2">Mensaje</label>
+        <textarea id="mensaje" name="mensaje" required minlength="10" rows="4" placeholder="Contanos brevemente tu situación o necesidad de seguridad..."
+          class="field w-full rounded-xl px-4 py-3.5 text-white placeholder-white/30 text-sm resize-none"></textarea>
+      </div>
+
+      <div class="sm:col-span-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pt-2">
+        <p class="text-white/35 text-xs leading-relaxed max-w-xs">
+          Tus datos se cifran en tránsito y en reposo. No compartimos información con terceros.
+        </p>
+        <button type="submit" class="cta-primary inline-flex items-center justify-center gap-2 rounded-xl bg-neon px-7 py-3.5 font-semibold text-[#06140C] hover:text-[#06140C] shrink-0">
+          <span class="relative z-10">Enviar solicitud</span>
+          <i class="relative z-10 fa-solid fa-paper-plane text-xs"></i>
+        </button>
+      </div>
+
+      <p id="formStatus" class="sm:col-span-2 text-sm hidden"></p>
+    </form>
+  </div>
+</section>
+
+<!-- ============ FOOTER ============ -->
+<footer class="relative border-t border-white/5 py-12 sm:py-14">
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 flex flex-col sm:flex-row items-center justify-between gap-8">
+
+    <div class="flex items-center gap-2.5">
+      <span class="flex h-8 w-8 items-center justify-center rounded-lg bg-neon/10 border border-neon/30">
+        <i class="fa-solid fa-shield-halved text-neon text-sm"></i>
+      </span>
+      <span class="font-display font-semibold text-white">Cyber<span class="text-neon">Tech</span></span>
+    </div>
+
+    <nav class="flex items-center gap-6 text-white/45 text-sm">
+      <a href="#nosotros" class="hover:text-white transition-colors">Nosotros</a>
+      <a href="#servicios" class="hover:text-white transition-colors">Servicios</a>
+      <a href="#contacto" class="hover:text-white transition-colors">Contacto</a>
+    </nav>
+
+    <div class="flex items-center gap-4">
+      <a href="#" aria-label="LinkedIn" class="h-9 w-9 rounded-lg border border-white/10 flex items-center justify-center text-white/50 hover:text-neon hover:border-neon/30 transition-colors">
+        <i class="fa-brands fa-linkedin-in text-sm"></i>
+      </a>
+      <a href="#" aria-label="X" class="h-9 w-9 rounded-lg border border-white/10 flex items-center justify-center text-white/50 hover:text-neon hover:border-neon/30 transition-colors">
+        <i class="fa-brands fa-x-twitter text-sm"></i>
+      </a>
+      <a href="#" aria-label="GitHub" class="h-9 w-9 rounded-lg border border-white/10 flex items-center justify-center text-white/50 hover:text-neon hover:border-neon/30 transition-colors">
+        <i class="fa-brands fa-github text-sm"></i>
+      </a>
+    </div>
+  </div>
+
+  <div class="max-w-7xl mx-auto px-5 sm:px-8 lg:px-10 mt-10 pt-6 border-t border-white/5">
+    <p class="text-white/30 text-xs mono">© 2026 CyberTech. Todos los derechos reservados.</p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  // ---- Header shrink on scroll ----
+  var header = document.getElementById('siteHeader');
+  function onScroll(){
+    if(window.scrollY > 12){ header.classList.add('shadow-2xl'); }
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+
+  // ---- Mobile menu toggle ----
+  var menuBtn = document.getElementById('menuBtn');
+  var mobileMenu = document.getElementById('mobileMenu');
+  var menuIcon = document.getElementById('menuIcon');
+  var isOpen = false;
+
+  function setMenu(open){
+    isOpen = open;
+    mobileMenu.classList.toggle('open', open);
+    menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    menuIcon.className = open ? 'fa-solid fa-xmark text-lg' : 'fa-solid fa-bars text-lg';
+  }
+
+  menuBtn.addEventListener('click', function(){ setMenu(!isOpen); });
+
+  document.querySelectorAll('.mobile-link').forEach(function(link){
+    link.addEventListener('click', function(){ setMenu(false); });
+  });
+
+  // ---- Smooth scroll for in-page anchors (native scroll-smooth covers most; this adds header offset) ----
+  document.querySelectorAll('a[href^="#"]').forEach(function(anchor){
+    anchor.addEventListener('click', function(e){
+      var targetId = this.getAttribute('href');
+      if(targetId.length < 2) return;
+      var target = document.querySelector(targetId);
+      if(!target) return;
+      e.preventDefault();
+      var offset = 96;
+      var top = target.getBoundingClientRect().top + window.scrollY - offset;
+      window.scrollTo({ top: top, behavior: 'smooth' });
+    });
+  });
+
+  // ---- Scroll reveal (IntersectionObserver), arms only if JS runs ----
+  document.documentElement.classList.add('js-armed');
+  var revealEls = document.querySelectorAll('.reveal');
+  if('IntersectionObserver' in window){
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(entry){
+        if(entry.isIntersecting){
+          entry.target.classList.add('in-view');
+          io.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+    revealEls.forEach(function(el){ io.observe(el); });
+  } else {
+    revealEls.forEach(function(el){ el.classList.add('in-view'); });
+  }
+
+  // ---- Contact form: native validation + visual feedback (no real submission backend) ----
+  var form = document.getElementById('contactForm');
+  var status = document.getElementById('formStatus');
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+
+    if(!form.checkValidity()){
+      form.classList.add('was-validated');
+      // Force browser-native validation bubbles
+      form.reportValidity();
+      status.textContent = 'Revisá los campos marcados antes de continuar.';
+      status.className = 'sm:col-span-2 text-sm text-red-400';
+      return;
+    }
+
+    var btn = form.querySelector('button[type="submit"]');
+    var originalHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span class="relative z-10"><i class="fa-solid fa-circle-notch fa-spin"></i> Enviando...</span>';
+
+    setTimeout(function(){
+      status.textContent = '✓ Solicitud recibida. Un especialista de CyberTech te contactará en menos de 24 horas hábiles.';
+      status.className = 'sm:col-span-2 text-sm text-neon';
+      btn.disabled = false;
+      btn.innerHTML = originalHTML;
+      form.reset();
+    }, 1100);
+  });
+})();
+</script>
+
+</body>
+</html>
